@@ -58,7 +58,6 @@ from sklearn.preprocessing import StandardScaler
 from xgboost import XGBClassifier, XGBRegressor
 
 from src.config import load_params
-from src.features.serving_features import build_feature_frame
 from src.models.baselines import (
     MajorityClassBaseline,
     PersistenceBaseline,
@@ -71,6 +70,7 @@ from src.models.calibration import (
     forward_calibrated_predictions,
     per_city_offsets,
 )
+from src.models.metamorphic import measure_violations, prepare_validation_panels
 from src.models.monotone import build_monotone_constraints, constrained_features
 from src.models.residual import ResidualRegressor
 from src.utils.logging_utils import get_logger, setup_logging
@@ -224,54 +224,10 @@ def _metamorphic_acceptance(
     This mirrors the fixture tests but runs on the real validation split, so the
     promotion decision never touches the holdout.
     """
-    frame = val_df.copy()
-    frame["date"] = pd.to_datetime(frame["date"])
-    last = frame.groupby("city")["date"].transform("max")
-    sample = frame[frame["date"] >= last - pd.Timedelta(days=59)].copy()
-    baseline = _predict_artifact(
-        model,
-        build_feature_frame(sample, feature_names, params, train_medians),
-        scaler,
-        feature_names,
-        aqi_max,
+    panels = prepare_validation_panels(val_df, feature_names, params, train_medians)
+    return measure_violations(
+        lambda frame: _predict_artifact(model, frame, scaler, feature_names, aqi_max), panels
     )
-
-    def fire_mutation(panel: pd.DataFrame) -> None:
-        panel["fire_count_500km"] = panel["fire_count_500km"] * 5.0
-        panel["fire_frp_sum_500km"] = panel["fire_frp_sum_500km"] * 5.0
-
-    def wind_mutation(panel: pd.DataFrame) -> None:
-        panel["wind_speed_10m_mean"] = panel["wind_speed_10m_mean"] / 3.0
-
-    checks: dict[str, dict[str, float]] = {}
-    for label, mutate in (("fire_x5", fire_mutation), ("wind_div3", wind_mutation)):
-        treated = sample.copy()
-        mutate(treated)
-        delta = (
-            _predict_artifact(
-                model,
-                build_feature_frame(treated, feature_names, params, train_medians),
-                scaler,
-                feature_names,
-                aqi_max,
-            )
-            - baseline
-        )
-        checks[label] = {
-            "mean_delta": round(float(delta.mean()), 4),
-            "non_monotone_rate": round(float(np.mean(delta < -2.0)), 4),
-        }
-
-    max_rate = max(check["non_monotone_rate"] for check in checks.values())
-    min_mean = min(check["mean_delta"] for check in checks.values())
-    return {
-        "passed": bool(max_rate <= 0.05 and min_mean >= 0.0),
-        "tolerance": 0.05,
-        "rows": int(len(sample)),
-        "checks": checks,
-        "max_non_monotone_rate": max_rate,
-        "min_mean_delta": min_mean,
-    }
 
 
 def _mark_selected(leaderboard: list[dict[str, Any]]) -> dict[str, Any]:

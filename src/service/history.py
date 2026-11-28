@@ -58,7 +58,8 @@ class HistoryStore:
             frame = self._frames.get(str(city))
             if frame is None:
                 return pd.DataFrame()
-            return frame[frame["date"] < str(date)].copy()
+            end = frame["date"].searchsorted(str(date), side="left")
+            return frame.iloc[:end].copy()
 
     def history_days(self, city: str, date: str) -> int:
         """Number of distinct observed days before *date*."""
@@ -80,29 +81,41 @@ class HistoryStore:
     def append(self, row: dict) -> None:
         """Insert/replace one observation and trim the rolling window."""
         city = str(row["city"])
-        date = pd.to_datetime(row["date"]).strftime("%Y-%m-%d")
+        date = pd.Timestamp(row["date"]).strftime("%Y-%m-%d")
 
         with self._lock:
             frame = self._frames.get(city)
-            if frame is None or frame.empty:
-                frame = pd.DataFrame(columns=HISTORY_COLUMNS)
-            elif "date" in frame.columns:
-                frame = frame[frame["date"] != date]
-
+            columns = HISTORY_COLUMNS if frame is None or frame.empty else frame.columns
             record = {
                 column: row.get(column, np.nan)
-                for column in frame.columns
+                for column in columns
                 if column not in ("city", "date")
             }
             record["city"] = city
             record["date"] = date
-            if frame.empty:
-                updated = pd.DataFrame([record])
-            else:
-                updated = pd.concat([frame, pd.DataFrame([record])], ignore_index=True)
-            self._frames[city] = (
-                updated.sort_values("date").tail(self.max_days).reset_index(drop=True)
+            if frame is None or frame.empty:
+                self._frames[city] = pd.DataFrame([record]).tail(self.max_days)
+                return
+
+            dates = frame["date"]
+            start = dates.searchsorted(date, side="left")
+            end = dates.searchsorted(date, side="right")
+            if end == start + 1:
+                previous = frame.iloc[start].to_dict()
+                if all(
+                    (
+                        _is_missing(value)
+                        if _is_missing(previous[column])
+                        else not _is_missing(value) and value == previous[column]
+                    )
+                    for column, value in record.items()
+                ):
+                    return
+
+            updated = pd.concat(
+                [frame.iloc[:start], pd.DataFrame([record]), frame.iloc[end:]], ignore_index=True
             )
+            self._frames[city] = updated.tail(self.max_days).reset_index(drop=True)
 
     def snapshot(self) -> dict[str, int]:
         """Return the number of stored rows per city (for /ready and metadata)."""
@@ -126,4 +139,4 @@ def frame_from_records(records: list[dict]) -> pd.DataFrame:
 
 
 def _is_missing(value: object) -> bool:
-    return value is None or (isinstance(value, float) and np.isnan(value))
+    return bool(pd.isna(value))

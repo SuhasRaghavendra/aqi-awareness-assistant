@@ -300,17 +300,12 @@ def prepare_features(
     )
 
 
-def _reference_warnings(
-    row: dict[str, Any],
-    history_days: int,
-    last_history_date: str | None,
-    date: str,
-    degraded_floor: int = 30,
+def reference_range_warnings(
+    row: dict[str, Any], reference: dict[str, Any]
 ) -> tuple[list[str], list[str]]:
-    """Flag out-of-range inputs, short history and calendar gaps."""
+    """Flag observations outside the training feature ranges."""
     warnings: list[str] = []
     fields: list[str] = []
-    reference = _bundle.reference_stats if _bundle is not None else {}
     feature_stats = reference.get("features", {})
     tolerance = float(reference.get("tolerance", {}).get("relative", 0.0))
 
@@ -328,6 +323,19 @@ def _reference_warnings(
             )
             fields.append(column)
 
+    return warnings, fields
+
+
+def _reference_warnings(
+    row: dict[str, Any],
+    history_days: int,
+    last_history_date: str | None,
+    date: str,
+    degraded_floor: int = 30,
+) -> tuple[list[str], list[str]]:
+    """Flag out-of-range inputs, short history and calendar gaps."""
+    reference = _bundle.reference_stats if _bundle is not None else {}
+    warnings, fields = reference_range_warnings(row, reference)
     if history_days < degraded_floor:
         warnings.append(
             f"history has {history_days} day(s) (< {degraded_floor}); lag features may be degraded"

@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
+import pandas as pd
 from fastapi.testclient import TestClient
 
+from scripts.retraining_trigger import evaluate
+from scripts.run_drift_experiment import replay
 from src.service.app import app
 from src.service.monitoring import ServiceMonitor, compute_psi, monitor
+from src.serving.bundle import AqiBundle
 
 
 def test_compute_psi_low_for_matching_distribution() -> None:
@@ -155,3 +161,23 @@ def test_rolling_mae_expires_by_target_date_and_alerts_on_sustained_errors() -> 
     }
     assert summary["rolling_14d_mae"] == 15.5
     assert not summary["retrain_recommended"]
+
+
+def test_replay_reproduces_january_baseline_and_separates_shift_signals(monkeypatch) -> None:
+    monkeypatch.setenv("PREDICTION_LOG_PATH", " ")
+    root = Path(__file__).resolve().parents[1]
+    bundle = AqiBundle.load(root / "artifacts/champion")
+    sample = pd.read_parquet(root / "tests/fixtures/val_snapshot.parquet")
+    sample = sample.sort_values(["date", "city"]).head(200)
+    val_mae = bundle.manifest["model"]["val_metrics"]["mae"]
+    baseline, covariate, concept = (
+        replay(sample, bundle, name, val_mae) for name in ("baseline", "covariate", "concept")
+    )
+    measured, shifted, degraded = (item["summary"] for item in (baseline, covariate, concept))
+
+    assert evaluate(measured)["rules"] == {"T1": True, "T2": True, "T3": True, "T4": False}
+    assert baseline["first_alert"] == {"T2": 10, "T3": 58, "T1": 100}
+    assert evaluate(shifted)["out_of_range_rate"] == 0.64
+    assert shifted["prediction_drift"]["psi"] > measured["prediction_drift"]["psi"]
+    assert degraded["prediction_drift"] == measured["prediction_drift"]
+    assert degraded["rolling_14d_mae"] > measured["rolling_14d_mae"]

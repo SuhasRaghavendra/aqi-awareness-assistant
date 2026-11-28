@@ -115,57 +115,9 @@ The example feedback matches a pending Delhi forecast with target date
 
 ## 5. Model Retraining & Release Workflow
 
-When drift or performance alerts fire, execute the standard retraining protocol:
+Treat a monitoring alert as a signal to evaluate a candidate. Run the trigger in a private staging directory with a documented training split that ends before validation. The trigger verifies the frozen split hashes before training, selects a monotone model on validation, and evaluates the selected artifact on the frozen holdout. It records all five gates, the training fingerprints, and the two saved models' RMSE on the same validation rows. A failing gate rejects the candidate and preserves its evidence. A passing and pre-accepted candidate can register as @challenger in staging SQLite.
 
-### Step 1: Ingest Fresh Data & Update Splits
-```bash
-# 1. Activate project environment
-source .venv/bin/activate   # or .venv\Scripts\activate on Windows
-
-# 2. Run DVC pipeline reproduction
-dvc repro
-```
-
-### Step 2: Validate Data Integrity & Gates
-```bash
-# Verify train/val/test split hashes and schema integrity
-python scripts/audit_integrity.py
-
-# Run unit tests and regression quality gates
-pytest tests/ -m "not model" -q
-pytest tests/ -m model -q
-```
-
-### Step 3: Verify Model Acceptance Gates
-Ensure the retrained champion passes the 5 production quality gates:
-1. **Gate 1 (Skill Score):** Skill vs. persistence $> 0$ on validation and holdout test.
-2. **Gate 2 (Floor):** Test $R^2 \ge 0.65$ and $\text{MAE} \le 30$.
-3. **Gate 3 (Per-City Robustness):** Model MAE $\le 1.05 \times$ persistence MAE across cities (or documented formal waiver).
-4. **Gate 4 (Category Recall):** Within-one-category accuracy $\ge 0.95$.
-5. **Gate 5 (Latency Budget):** $p95$ single-row latency $< 50\text{ ms}$.
-
-### Step 4: Package and Promote Champion
-```bash
-# Package champion bundle with atomic manifest verification
-python -m src.models.package_model
-
-# Promote model in MLflow model registry
-python -m src.models.register_model --promote
-```
-
-### Step 5: Trigger CI/CD Deployment
-```bash
-# Commit updated artifacts and bump release tag
-git add artifacts/champion/ docs/ reports/
-git commit -m "feat(model): retrain champion model following drift alert"
-git tag v1.0.3
-git push origin main --tags
-```
-GitHub Actions `cd.yml` will automatically:
-1. Run linting, unit tests, and model gate checks.
-2. Build and scan the Docker container using Aqua Trivy.
-3. Push `ghcr.io/suhasraghavendra/aqi-awareness-assistant:latest` and `ghcr.io/suhasraghavendra/aqi-awareness-assistant:v1.0.3`.
-4. Render detects the new image tag and redeploys without downtime.
+Production promotion requires separate explicit approval, validated bundle identity, and improved validation RMSE. The [model card](model_card.md#staged-retraining-rehearsal) lists thresholds and measurements. Use the [staging commands](#continuous-monitoring-and-registry-evidence) to reproduce the rehearsal.
 
 ---
 
@@ -193,3 +145,33 @@ If an incident or regression occurs post-deployment:
 | **High Latency ($> 100\text{ ms}$)** | Inspect Prometheus `aqi_http_request_duration_seconds`. | Check CPU usage. If cold start, send synthetic keepalive pings every 10 min using a cron monitor. |
 | **422 Validation Errors** | Inspect client payload structure against `/docs`. | Client payload missing mandatory pollutant/weather features or bad date format (`YYYY-MM-DD`). |
 
+
+## Continuous monitoring and registry evidence
+
+From the repository root, run the following in the project Python environment.
+
+```powershell
+Invoke-RestMethod http://localhost:8000/monitoring/summary
+Start-Process http://localhost:8000/dashboard
+Invoke-RestMethod -Method Post -Uri http://localhost:8000/feedback -ContentType application/json -Body '{"city":"Delhi","date":"2025-01-03","actual_aqi":210}'
+python scripts/run_drift_experiment.py
+python scripts/retraining_trigger.py reports/metrics/drift_experiment.json
+python scripts/compare_model_versions.py
+python -m dotenv run -- python -m src.models.compare_runs
+```
+
+Feedback pairs an observation with an existing prediction for that city and target date. The local smoke test submitted a forecast, matched feedback once, checked duplicate and invalid feedback, and verified the change in the summary and Prometheus metrics. Render returned HTTP 200 for health and HTTP 404 for the dashboard and monitoring summary. Its OpenAPI document also lacked feedback. [Monitoring verification](../reports/metrics/monitoring_stack_verification.json)
+
+For the containerized monitoring profile, run `docker compose --profile monitoring up --build`. The datasource UID `Prometheus` is shared by the provisioning file and all eight dashboard panels. The native Windows smoke test used the same configuration with loopback host and path substitutions. `promtool` passed, Prometheus scraped the API and loaded five rules, and Grafana provisioned `aqi-mlops-overview`. The Grafana datasource returned the same global MAE as the API for the synthetic workload. [Monitoring verification](../reports/metrics/monitoring_stack_verification.json)
+
+The staging command below materializes the real 2020–2023 subset under `reports/staging/` and uses that directory's SQLite registry. For a different dataset, use `--training-data PATH_TO_UPDATED_TRAIN.parquet` in place of `--training-variant`. The rehearsal registered `Indian-AQI-Predictor` v1 as `@challenger` in staging, scored 20.4959 RMSE versus the incumbent's 20.2661 and passed G1–G5. [Staging evidence](../reports/metrics/staged_challenger_evaluation.json)
+
+```powershell
+python scripts/retraining_trigger.py reports/metrics/drift_experiment.json --execute-retrain --training-variant data-v3-recent-2020plus --output reports/metrics/staged_challenger_evaluation.json
+python scripts/evaluate_version_metamorphic.py
+python scripts/sync_monitoring_evidence.py --verify-only
+```
+
+The retrospective command downloads the 12 saved estimators, verifies the four logged validation metrics, and measures two counterfactuals on 540 common rows. It updates the local comparison chart and labels the new scores as retrospective. The hosted verification command loads `.env` and checks each artifact against its local SHA-256. Run it without `--verify-only` when publishing missing files. [Hosted drift run](https://dagshub.com/SuhasRaghavendra/aqi-awareness-assistant.mlflow/#/experiments/5/runs/26ddbbb84d53434db7dedf6da830c486) · [Hosted comparison run](https://dagshub.com/SuhasRaghavendra/aqi-awareness-assistant.mlflow/#/experiments/5/runs/9226090c65d440f8ab19f414b4f3229c) · [SHA-256 inventory](../reports/metrics/hosted_monitoring_evidence.json)
+
+The January baseline benchmark triggered input PSI, prediction PSI, and per-city MAE. Out-of-range requests stayed at 0%. Review the [baseline threshold table](model_card.md#10-continuous-monitoring-and-retraining-governance) before interpreting an alert as evidence of a recent shift. The live summary can display warnings before the decision report's minimum sample counts are met.

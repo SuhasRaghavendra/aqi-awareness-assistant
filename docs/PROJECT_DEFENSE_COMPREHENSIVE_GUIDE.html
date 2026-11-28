@@ -1236,6 +1236,13 @@
     </div>
   </div>
 
+<section><h2>Continuous operations demonstration</h2>
+<p>Open /dashboard and inspect /monitoring/summary. Submit a realized observation through POST /feedback to pair a city and target date with a forecast.</p>
+<h3>How do we distinguish drift from loss of accuracy?</h3>
+<p>The replay measures input and prediction PSI before labels arrive. Realized MAE measures error after labels arrive. The unshifted January sample itself fired T1, T2 and T3. The staged monotone challenger passed all five gates and scored 20.496 validation RMSE versus the incumbent's 20.266 on the same rows. <a href="../reports/figures/monitoring/drift_degradation_experiment.png">Replay figure</a> · <a href="model_card.md#10-continuous-monitoring-and-retraining-governance">Thresholds and results</a></p>
+<h3>How do evaluators verify version history?</h3>
+<p>Follow a version to its source run to find <code>model_metadata.json</code>. The comparison reproduced all 12 logged validation results and remeasured the fire and wind violation rates on 540 common validation rows. <a href="https://dagshub.com/SuhasRaghavendra/aqi-awareness-assistant.mlflow/#/experiments/5/runs/9226090c65d440f8ab19f414b4f3229c">Hosted comparison</a></p>
+</section>
 </body>
 
 </html>

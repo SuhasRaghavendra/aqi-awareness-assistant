@@ -1,0 +1,22 @@
+{
+  "controlled-drift": {
+    "run_id": "26ddbbb84d53434db7dedf6da830c486",
+    "url": "https://dagshub.com/SuhasRaghavendra/aqi-awareness-assistant.mlflow/#/experiments/5/runs/26ddbbb84d53434db7dedf6da830c486",
+    "artifact_sha256": {
+      "drift_experiment.json": "e09be172f31dec7d7459d03676097602cbf5884a7155e5c7a94abc684221210d",
+      "retraining_trigger_report.json": "9a6253e65dda5fe9751718184d791134f1f6f1901881c962d98a2443f53305ee",
+      "staged_challenger_evaluation.json": "eade2487d21df949b1443f30bfffb10373e7b5c9bc5d360182e8f1311bcd74ac",
+      "drift_degradation_experiment.png": "b434389ec80bfaee50a494e27b44b1e5bb6e35df4ffba5b423a7ab113fe757a0"
+    }
+  },
+  "model-version-comparison": {
+    "run_id": "9226090c65d440f8ab19f414b4f3229c",
+    "url": "https://dagshub.com/SuhasRaghavendra/aqi-awareness-assistant.mlflow/#/experiments/5/runs/9226090c65d440f8ab19f414b4f3229c",
+    "artifact_sha256": {
+      "model_version_comparison.json": "ad16ea90a51e506c45504796f0901f568cb05a53fd94c21dba9710b85c9c9041",
+      "run_comparison.csv": "b5b7aa8a5bc41e62f720ac5a5b53c401795766a5b5736d6a3db4f662fca34928",
+      "retrospective_metamorphic.json": "8f185e1bf47729472ebd2892dfe32ee789a013e22f56f00ab1cc0d9136a127f0",
+      "model_version_comparison.png": "9ac4edcd013a103650808b48c0660e6ebf5697c66e2ad6edeb089146d6fea634"
+    }
+  }
+}

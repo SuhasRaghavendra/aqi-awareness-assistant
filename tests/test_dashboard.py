@@ -29,6 +29,8 @@ def test_dashboard_endpoint_serves_html() -> None:
         assert "/monitoring/summary" in body
         assert "/metadata" in body
         assert "/metrics" in body
+        assert "Validation MAE" in body
+        assert "Holdout MAE" in body
 
 
 def test_monitoring_summary_reports_live_p95_latency() -> None:
@@ -44,6 +46,9 @@ def test_monitoring_summary_reports_live_p95_latency() -> None:
         assert summary["total_predictions"] == 1
         assert summary["p95_latency_ms"] is not None
         assert summary["p95_latency_ms"] > 0
+        assert summary["uptime_seconds"] >= 0
+        assert len(summary["city_benchmarks"]) == 9
+        assert summary["city_benchmarks"]["Ahmedabad"]["holdout_mae"] == 11.794
 
 
 def test_prometheus_and_grafana_configs_are_valid() -> None:
@@ -84,6 +89,14 @@ def test_prometheus_and_grafana_configs_are_valid() -> None:
     )
     assert dash["uid"] == "aqi-mlops-overview"
     assert len(dash["panels"]) >= 8
+    assert {panel["datasource"]["uid"] for panel in dash["panels"]} == {
+        ds_cfg["datasources"][0]["uid"]
+    }
+    assert any(
+        target["expr"] == "aqi_global_rolling_14d_mae"
+        for panel in dash["panels"]
+        for target in panel["targets"]
+    )
 
     compose = yaml.safe_load((REPO_ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
     prom_vols = compose["services"]["prometheus"]["volumes"]

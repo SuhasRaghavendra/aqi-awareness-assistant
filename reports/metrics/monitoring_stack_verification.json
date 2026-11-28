@@ -1,0 +1,54 @@
+{
+  "local_api": {
+    "workload": "12 synthetic Delhi forecasts with scripted feedback",
+    "dashboard_status": 200,
+    "monitoring_summary_status": 200,
+    "monitored_features": 6,
+    "cities_with_benchmarks": 9,
+    "valid_feedback_matches_once": true,
+    "invalid_feedback_status": 422,
+    "audit_events_verified_in_stdout_and_jsonl": [
+      "http_request",
+      "input_drift",
+      "mae_alert",
+      "prediction_served",
+      "retrain_triggered"
+    ],
+    "model": "residual_lightgbm_monotone",
+    "model_version": "1.1"
+  },
+  "prometheus": {
+    "version": "3.13.5",
+    "promtool_config_passed": true,
+    "scrape_up": 1,
+    "loaded_alerts": [
+      "AQIFallbackSpike",
+      "AQIHighFeatureDriftPSI",
+      "AQIHighLatencyP95",
+      "AQIHighPredictionDriftPSI",
+      "AQIHighRollingMAE"
+    ]
+  },
+  "grafana": {
+    "version": "13.3.0",
+    "dashboard_uid": "aqi-mlops-overview",
+    "provisioned": true,
+    "panels": 8,
+    "datasource_uid": "Prometheus",
+    "queried_global_mae": 243.9401,
+    "api_reported_global_mae": 243.9401
+  },
+  "runtime": "Native Windows processes on loopback using repo provisioning with local path and host substitutions",
+  "render": {
+    "base_url": "https://aqi-predictor-gxbd.onrender.com",
+    "health_status": 200,
+    "dashboard_status": 404,
+    "monitoring_summary_status": 404,
+    "openapi_routes_present": {
+      "/health": true,
+      "/dashboard": false,
+      "/monitoring/summary": false,
+      "/feedback": false
+    }
+  }
+}

@@ -30,6 +30,7 @@ mlflow.db
 
 # Logs (raw JSONL runs; summaries committed via reports/)
 logs/
+/reports/staging/
 
 # Data (managed by DVC)
 data/raw/*

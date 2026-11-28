@@ -228,7 +228,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 
     <div class="card">
       <h2>
-        <span>Per-City Realized 14-Day MAE vs. Holdout</span>
+        <span>Per-City MAE</span>
         <span class="pill neutral" id="mae-limit-pill">Limit: 19.85</span>
       </h2>
       <table>
@@ -236,12 +236,14 @@ DASHBOARD_HTML = """<!DOCTYPE html>
           <tr>
             <th>City</th>
             <th>Live 14d MAE</th>
+            <th>Validation MAE</th>
+            <th>Holdout MAE</th>
             <th>Obs</th>
             <th>Status</th>
           </tr>
         </thead>
         <tbody id="city-tbody">
-          <tr><td colspan="4" style="color: var(--muted);">No realized pairs yet (send /predict or /feedback)</td></tr>
+          <tr><td colspan="6" style="color: var(--muted);">Waiting for city metrics</td></tr>
         </tbody>
       </table>
     </div>
@@ -285,7 +287,8 @@ async function refreshDashboard() {
       document.getElementById("model-subtitle").textContent =
         `Model: ${meta.model_name} v${meta.model_version} (@${meta.alias}) \u2022 ` +
         `Features: ${meta.features_count} \u2022 Val MAE: ${fmt(meta.val_metrics?.mae, 2)} \u2022 ` +
-        `Test MAE: ${fmt(meta.test_metrics?.mae, 2)} \u2022 Test R\u00b2: ${fmt(meta.test_metrics?.r2, 4)}`;
+        `Test MAE: ${fmt(meta.test_metrics?.mae, 2)} \u2022 Test R\u00b2: ${fmt(meta.test_metrics?.r2, 4)} \u2022 ` +
+        `Uptime: ${summary.uptime_seconds ?? "\u2014"} s`;
     } else {
       document.getElementById("model-subtitle").textContent = "Service readiness: " + (summary.ready ? "READY" : "DEGRADED");
     }
@@ -344,6 +347,7 @@ async function refreshDashboard() {
 
     const cityBody = document.getElementById("city-tbody");
     const perCity = summary.per_city_mae || {};
+    const benchmarks = summary.city_benchmarks || {};
     const breached = new Set(summary.breached_cities || []);
     cityBody.innerHTML = CITIES.map((city) => {
       const row = perCity[city];
@@ -354,6 +358,8 @@ async function refreshDashboard() {
       return `<tr>
         <td><strong>${city}</strong></td>
         <td>${mae}</td>
+        <td>${fmt(benchmarks[city]?.validation_mae, 2)}</td>
+        <td>${fmt(benchmarks[city]?.holdout_mae, 2)}</td>
         <td>${obs}</td>
         <td><span class="pill ${cls}">${label}</span></td>
       </tr>`;

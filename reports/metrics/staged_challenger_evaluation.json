@@ -1,0 +1,225 @@
+{
+  "baseline": {
+    "rules": {
+      "T1": true,
+      "T2": true,
+      "T3": true,
+      "T4": false
+    },
+    "retrain_recommended": true,
+    "breached_features": [
+      "aqi",
+      "temperature_2m_mean",
+      "wind_speed_10m_mean",
+      "fire_count_500km",
+      "fire_frp_sum_500km"
+    ],
+    "breached_cities": [
+      "Chennai",
+      "Delhi",
+      "Lucknow"
+    ],
+    "out_of_range_rate": 0.0
+  },
+  "covariate": {
+    "rules": {
+      "T1": true,
+      "T2": true,
+      "T3": true,
+      "T4": true
+    },
+    "retrain_recommended": true,
+    "breached_features": [
+      "aqi",
+      "temperature_2m_mean",
+      "wind_speed_10m_mean",
+      "fire_count_500km",
+      "fire_frp_sum_500km"
+    ],
+    "breached_cities": [
+      "Ahmedabad",
+      "Bengaluru",
+      "Chennai",
+      "Delhi",
+      "Hyderabad",
+      "Kolkata",
+      "Lucknow",
+      "Mumbai",
+      "Pune"
+    ],
+    "out_of_range_rate": 0.64
+  },
+  "concept": {
+    "rules": {
+      "T1": true,
+      "T2": true,
+      "T3": true,
+      "T4": false
+    },
+    "retrain_recommended": true,
+    "breached_features": [
+      "aqi",
+      "temperature_2m_mean",
+      "wind_speed_10m_mean",
+      "fire_count_500km",
+      "fire_frp_sum_500km"
+    ],
+    "breached_cities": [
+      "Ahmedabad",
+      "Bengaluru",
+      "Chennai",
+      "Delhi",
+      "Hyderabad",
+      "Kolkata",
+      "Lucknow",
+      "Mumbai",
+      "Pune"
+    ],
+    "out_of_range_rate": 0.0
+  },
+  "candidate": {
+    "stage": "reports/staging/challenger-ez4zeufa",
+    "training_data": {
+      "source_train_md5": "49bd4c88748327afa12057c2fe71b0e7",
+      "retained_preprocessing": "frozen scaler and feature order",
+      "variant": "data-v3-recent-2020plus",
+      "feature_matrix_md5": "37e9a249c1755a9db669744b63f00b21",
+      "description": "Recent training window (2020-2023, dropping sparse 2019 station rows)",
+      "parquet_md5": "171e23201a766d01afb2a16689b1d629",
+      "rows": 12588,
+      "source_rows": 15502,
+      "first_observation": "2020-01-01",
+      "last_observation": "2023-12-31",
+      "scaler_md5": "f6cb0fca0416e232c91cd60694422aa0",
+      "features_md5": "4ef40f68889167f2e62d1910e9dcb9d1"
+    },
+    "model": "residual_lightgbm_monotone",
+    "candidate_artifact_md5": "f99a9b6024bc8b872b1f15754494ccd6",
+    "monotone_constraints": {
+      "fire_count_500km": 1,
+      "fire_frp_sum_500km": 1,
+      "wind_speed_10m_mean": -1,
+      "fire_count_500km_lag_1": 1,
+      "fire_count_500km_lag_3": 1,
+      "fire_count_500km_lag_7": 1,
+      "fire_count_500km_roll_mean_7d": 1,
+      "fire_count_500km_roll_max_7d": 1,
+      "fire_count_500km_roll_mean_14d": 1,
+      "fire_count_500km_roll_max_14d": 1,
+      "fire_count_500km_roll_mean_30d": 1,
+      "fire_count_500km_roll_max_30d": 1,
+      "fire_frp_sum_500km_lag_1": 1,
+      "fire_frp_sum_500km_lag_3": 1,
+      "fire_frp_sum_500km_lag_7": 1,
+      "fire_frp_sum_500km_roll_mean_7d": 1,
+      "fire_frp_sum_500km_roll_max_7d": 1,
+      "fire_frp_sum_500km_roll_mean_14d": 1,
+      "fire_frp_sum_500km_roll_max_14d": 1,
+      "fire_frp_sum_500km_roll_mean_30d": 1,
+      "fire_frp_sum_500km_roll_max_30d": 1,
+      "fire_burning_season": 1,
+      "wind_speed_10m_mean_lag_1": -1,
+      "wind_speed_10m_mean_lag_3": -1,
+      "wind_roll_mean_3d": -1,
+      "wind_roll_mean_7d": -1,
+      "fire_x_low_wind": 1,
+      "inversion_x_fire": 1,
+      "winter_stagnation_index": 1
+    },
+    "validation": {
+      "rows": 3289,
+      "split_md5": "462b7712b4cea342fe36ca80868a29f4",
+      "incumbent_bundle_sha256": "148a5b4fd5c997d2aca670557571363643b41943ef81f2440c3984e3f7a6e9fb",
+      "incumbent_rmse": 20.266069969683375,
+      "candidate_rmse": 20.49590399842832,
+      "candidate_minus_incumbent": 0.2298340287449463,
+      "selection_uses_forward_calibration": true
+    },
+    "holdout": {
+      "split_md5": "bd1de9ea97083402bd9ccaceb1072e3c",
+      "rows": 1852
+    },
+    "pre_registered_acceptance": {
+      "passed": true,
+      "basis": "uncalibrated RMSE vs uncalibrated champion",
+      "val_rmse_relative_change": 0.0099,
+      "val_rmse_within_2pct": true,
+      "calibrated_val_rmse_relative_change": 0.025,
+      "metamorphic_5pct": true
+    },
+    "gates": {
+      "G1": {
+        "name": "Skill vs persistence > 0 on val and test",
+        "threshold": "skill vs persistence > 0 on val and test (RMSE basis)",
+        "value": {
+          "val_skill": 0.0925,
+          "test_skill": 0.0687,
+          "test_skill_ci_lo_95": 0.04,
+          "test_skill_ci_hi_95": 0.0947
+        },
+        "status": "pass"
+      },
+      "G2": {
+        "name": "Provisional test floor",
+        "threshold": "test R2 >= 0.65 and test MAE <= 30",
+        "value": {
+          "test_r2": 0.8784,
+          "test_mae": 13.92
+        },
+        "status": "pass"
+      },
+      "G3": {
+        "name": "Per-city MAE within +5% of persistence",
+        "threshold": "model MAE <= persistence MAE * 1.05 in every city",
+        "value": {
+          "max_ratio": 1.0493,
+          "failing_cities": []
+        },
+        "status": "pass"
+      },
+      "G4": {
+        "name": "Category quality",
+        "threshold": "within-one-category rate >= 0.95; Poor+ recall reported per city",
+        "value": {
+          "within_one_category_rate": 0.9951,
+          "classifier": "regress_then_bucket",
+          "classifier_selection": {
+            "selected_on": "validation",
+            "leaderboard_entry": "regress_then_bucket_lightgbm_reg",
+            "val_within_one_category_rate": 0.9991,
+            "val_macro_f1": 0.653
+          },
+          "poor_plus_recall_per_city": {
+            "Ahmedabad": null,
+            "Bengaluru": null,
+            "Chennai": null,
+            "Delhi": 0.0833,
+            "Hyderabad": 0.3968,
+            "Kolkata": 0.6,
+            "Lucknow": 0.0,
+            "Mumbai": 0.48,
+            "Pune": null
+          }
+        },
+        "status": "pass"
+      },
+      "G5": {
+        "name": "Single-row latency",
+        "threshold": "p95 single-row latency < 50 ms on the selected artifact",
+        "value": {
+          "threshold_ms": 50.0,
+          "iterations": 200,
+          "report": "reports/metrics/latency.json",
+          "champion": "residual_lightgbm_monotone",
+          "random_forest_excluded_as_champion": true,
+          "p95_ms": 9.8704
+        },
+        "status": "pass"
+      }
+    },
+    "failed_gates": [],
+    "outcome": "accepted_for_staging",
+    "registered": true,
+    "promoted": false
+  }
+}
