@@ -26,3 +26,4 @@
 | 020 | 2026-11-12 | Docker containerization, multi-stage build and security hardening | 4 | <student-A> | `11cd466` | [020-docker-containerization-and-hardening.md](020-docker-containerization-and-hardening.md) |
 | 021 | 2026-11-12 | GitHub Actions CI/CD pipeline and GHCR publishing | 5 | <student-A> | `11cd466` | [021-github-actions-ci-cd-and-ghcr.md](021-github-actions-ci-cd-and-ghcr.md) |
 | 022 | 2026-11-12 | Render cloud deployment, live smoke test and drift monitoring runbook | 6 | <student-A> | `11cd466` | [022-render-cloud-deployment-and-monitoring.md](022-render-cloud-deployment-and-monitoring.md) |
+| 023 | 2026-11-28 | Continuous monitoring, drift experiment and retraining trigger | 7 | Team | Pending | [Step 023](023-continuous-monitoring-drift-experiment-and-retraining-trigger.md) |

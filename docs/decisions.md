@@ -57,3 +57,7 @@
 ---
 _Add new rows above this line._
 
+
+### D-042 — Separate drift detection from promotion
+
+Evaluate input drift, prediction drift, realized error, and out-of-range frequency separately. Use controlled baseline, covariate-shift and concept-shift replays to measure when each signal activates. Preserve frozen splits and the champion bundle during experiments. Require fresh candidate gate measurements and improved validation RMSE before promotion.

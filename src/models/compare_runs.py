@@ -17,6 +17,17 @@ import pandas as pd
 from src.utils.logging_utils import get_logger, setup_logging
 
 logger = get_logger(__name__)
+LEGACY_TEST_EXPERIMENTS = {"aqi-regression-models", "aqi-classification-models"}
+COMPARISON_METRICS = {
+    "mae": "mae",
+    "rmse": "rmse",
+    "r2": "r2",
+    "within_20_rate": "within_20_rate",
+    "skill_score": "skill_score_vs_persistence",
+    "accuracy": "accuracy",
+    "macro_f1": "macro_f1",
+    "within_one_category": "within_one_category_rate",
+}
 
 
 def main() -> None:
@@ -40,7 +51,11 @@ def main() -> None:
     mlflow.set_tracking_uri(args.tracking_uri)
     client = mlflow.tracking.MlflowClient()
 
-    experiments = client.search_experiments()
+    experiments = [
+        experiment
+        for experiment in client.search_experiments()
+        if experiment.name != "aqi-monitoring-experiments"
+    ]
     logger.info(f"Discovered {len(experiments)} MLflow experiments.")
 
     all_runs = []
@@ -48,6 +63,7 @@ def main() -> None:
         runs = client.search_runs(experiment_ids=[exp.experiment_id])
         for run in runs:
             data = run.data
+            fallback_split = "test" if exp.name in LEGACY_TEST_EXPERIMENTS else "val"
             row = {
                 "experiment_id": exp.experiment_id,
                 "experiment_name": exp.name,
@@ -57,20 +73,14 @@ def main() -> None:
                 "start_time": pd.to_datetime(run.info.start_time, unit="ms"),
                 "step_id": data.tags.get("step_id", ""),
                 "task": data.tags.get("task", ""),
-                "model_family": data.tags.get("model_family", ""),
+                "model_family": data.tags.get("model_family", data.params.get("model_family", "")),
                 "model_type": data.params.get("model_type", ""),
-                # Regression metrics
-                "val_mae": data.metrics.get("mae", None),
-                "val_rmse": data.metrics.get("rmse", None),
-                "val_r2": data.metrics.get("r2", None),
-                "val_within_20_rate": data.metrics.get("within_20_rate", None),
-                "val_skill_score": data.metrics.get("skill_score_vs_persistence", None),
-                # Classification metrics
-                "val_accuracy": data.metrics.get("accuracy", None),
-                "val_macro_f1": data.metrics.get("macro_f1", None),
-                "val_within_one_category": data.metrics.get("within_one_category_rate", None),
-                "train_time_sec": data.metrics.get("train_time_sec", None),
+                "train_time_sec": data.metrics.get("train_time_sec"),
             }
+            for split in ("val", "test"):
+                for label, name in COMPARISON_METRICS.items():
+                    fallback = data.metrics.get(name) if split == fallback_split else None
+                    row[f"{split}_{label}"] = data.metrics.get(f"{split}_{name}", fallback)
             all_runs.append(row)
 
     if not all_runs:

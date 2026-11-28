@@ -333,10 +333,17 @@ def build_feature_record(
     city = str(obs["city"])
 
     hist = history if history is not None else pd.DataFrame()
-    if not hist.empty:
-        hist = hist.copy()
-        hist["date"] = pd.to_datetime(hist["date"])
-        hist = hist.sort_values("date").reset_index(drop=True)
+    if hist.empty:
+        dates = pd.DatetimeIndex([])
+    else:
+        try:
+            dates = pd.DatetimeIndex(pd.to_datetime(hist["date"], format="ISO8601"))
+        except ValueError:
+            dates = pd.DatetimeIndex(pd.to_datetime(hist["date"]))
+        if not dates.is_monotonic_increasing:
+            order = dates.argsort()
+            hist = hist.iloc[order]
+            dates = dates[order]
 
     feat_cfg = params.get("features", {})
     aqi_lags = list(feat_cfg.get("aqi_lags", [1, 3, 7, 14]))
@@ -344,16 +351,17 @@ def build_feature_record(
     rolling_windows = list(feat_cfg.get("rolling_windows", [7, 14, 30]))
     cities = list(params.get("data", {}).get("cities", sorted({city})))
 
-    start = hist["date"].min() if not hist.empty else target
+    start = dates.min() if len(dates) else target
     full_idx = pd.date_range(start, target, freq="D")
+
+    positions = full_idx.get_indexer(dates)
+    valid = positions >= 0
 
     def aligned_array(column: str) -> np.ndarray:
         """Values on a gap-free daily calendar (NaN on missing days)."""
         array = np.full(len(full_idx), np.nan)
         if not hist.empty and column in hist.columns:
-            positions = full_idx.get_indexer(hist["date"])
             values = hist[column].to_numpy(dtype=float)
-            valid = positions >= 0
             array[positions[valid]] = values[valid]
         array[-1] = _scalar(obs.get(column))
         return array

@@ -342,3 +342,55 @@ lightgbm 4.6.0, joblib 1.4.2, pyarrow 22.0.0, mlflow 3.17.1.
 |---|---|---|
 | 2026-11-12 | Gate 3: monotone fire/wind constraints, uniform per-city calibration, single-shot holdout report; G3 improves to 1.0597 and stays waived | [Step 018](logbook/018-gate3-monotone-and-calibration.md), D-030/D-031/D-038 |
 | 2026-11-10 | Phase 2 champion bundle, registry promotion and G3 waiver | [Step 012](logbook/012-registry-and-bundling.md), D-023 |
+
+## 10. Continuous monitoring and retraining governance
+
+The monitor measures input and output PSI and pairs predictions with actual AQI to measure 14-day MAE. The trigger evaluates four rules independently: input PSI above 0.20 with at least 100 feature observations, prediction PSI above 0.20, city MAE above the configured threshold with at least seven realized days, and an out-of-range request fraction above 5%. The nominal MAE threshold is 19.85. A positive trigger calls for candidate evaluation. The incumbent remains in service during evaluation.
+
+The controlled replay used the first 200 chronological validation observations, from January 1–23, 2024, in each regime. The unshifted sample triggered both PSI rules, and three cities exceeded the 19.85 MAE threshold. The replay therefore did not establish a quiet baseline for these thresholds.
+
+| Regime | Final rolling MAE | Final prediction PSI | Out-of-range requests | Rules active at the end |
+|---|---:|---:|---:|---|
+| Unshifted validation | 19.11 | 1.61 | 0% | T1, T2, T3 |
+| Covariate shift | 94.43 | 5.53 | 64% | T1, T2, T3, T4 |
+| Concept shift | 31.52 | 1.61 | 0% | T1, T2, T3 |
+
+The January baseline used 200 requests. The production PSI reference uses normal-distribution bins built from the full training-period mean and standard deviation. A short winter window and skewed fire inputs can differ from that reference even without injecting a shift. T3 tests each city separately, so it fired even though the final pooled MAE was 19.1095.
+
+| Rule | Threshold | Unshifted January measurement | First breach |
+|---|---|---|---:|
+| T1, input PSI | Any PSI > 0.20 with ≥100 observations | AQI 1.692769, temperature 2.538019, wind 0.362632, fire count 3.747367, fire FRP 5.321886. Humidity was 0.178644. Each had 200 observations. | 100 |
+| T2, output PSI | PSI > 0.20 | 1.606383 across 200 predictions | 10 |
+| T3, city MAE | MAE > 19.85 with ≥7 realized days | Chennai 25.5524, Delhi 39.0621 and Lucknow 23.6790. Each had 13 realized days. | 58 |
+| T4, out of range | Fraction > 5% | 0 of 200 (0%) | — |
+
+The registry comparison covers 12 validation runs across four model families and three data versions. The table shows the lowest validation RMSE in each family. The listed runs all used `data-v1-baseline`. The source runs have no version-level metamorphic violation rates recorded at training time.
+
+| Registered model version | Validation MAE | Validation RMSE | Skill vs. persistence |
+|---|---:|---:|---:|
+| `Indian-AQI-Predictor` v1 | 13.0941 | 20.3403 | 0.0994 |
+| `AQI-Residual-LightGBM-Monotone` v2 | 13.0941 | 20.3403 | 0.0994 |
+| `AQI-XGBoost-Regressor` v2 | 12.8841 | 20.0011 | 0.1144 |
+| `AQI-Residual-Ridge` v2 | 14.0162 | 21.1814 | 0.0621 |
+
+### Retrospective metamorphic evaluation
+
+All 12 saved estimators reproduced their four logged validation metrics to the original four decimal places on the full 3,289-row validation split. The audit then rebuilt the same 540 rows for every model using the last 60 calendar days per city. It applied each model's original feature order, scaler, and absolute or persistence-anchored prediction contract. A decrease greater than 2 AQI points after multiplying fire count and FRP by five or dividing wind speed by three counted as a violation. The chart shows the higher rate from the two interventions.
+
+All six versions in the two monotone LightGBM families had zero violations. Maximum rates ranged from 6.48% to 8.89% for Residual Ridge and from 12.78% to 24.44% for XGBoost. These measurements were made after training on frozen validation, and the report retains each estimator's source run, SHA-256 and preprocessing fingerprints. [Retrospective results](../reports/metrics/retrospective_metamorphic.json) · [Comparison chart](../reports/figures/evaluation/model_version_comparison.png)
+
+### Staged retraining rehearsal
+
+The trigger trained a 29-constraint `residual_lightgbm_monotone` on the documented `data-v3-recent-2020plus` window. It retained 12,588 of 15,502 real training rows dated January 1, 2020 through December 31, 2023, and used the frozen feature order and scaler. The run selected the challenger on validation before evaluating the 1,852 frozen holdout rows once.
+
+| Gate | Result | Measurement |
+|---|---|---|
+| G1, skill | Pass | 0.0925 validation and 0.0687 holdout skill vs. persistence, both > 0 |
+| G2, test floor | Pass | Test R² 0.8784 (≥0.65) and MAE 13.920 (≤30) |
+| G3, city robustness | Pass | Maximum holdout MAE ratio 1.0493 (≤1.05) and zero failing cities |
+| G4, category quality | Pass | 0.9951 holdout within-one-category rate (≥0.95), with Poor+ recall by city in the report |
+| G5, latency | Pass | 9.8704 ms p95 over 200 single-row artifact calls (<50 ms) |
+
+On the same 3,289 frozen validation rows, the saved challenger scored 20.4959 RMSE and the bundled incumbent scored 20.2661, a difference of +0.2298. Both scores use the fitted city offsets carried by their artifacts. The training pipeline used chronological forward calibration for model selection. The model registered as `@challenger` in the isolated SQLite registry and did not qualify for production promotion on RMSE. [Staging report](../reports/metrics/staged_challenger_evaluation.json)
+
+The two DagsHub runs contain eight artifacts that were downloaded and matched to the local SHA-256 values. [Hosted drift run](https://dagshub.com/SuhasRaghavendra/aqi-awareness-assistant.mlflow/#/experiments/5/runs/26ddbbb84d53434db7dedf6da830c486) · [Hosted comparison run](https://dagshub.com/SuhasRaghavendra/aqi-awareness-assistant.mlflow/#/experiments/5/runs/9226090c65d440f8ab19f414b4f3229c) · [Reproduction commands](RUNBOOK.md#continuous-monitoring-and-registry-evidence)

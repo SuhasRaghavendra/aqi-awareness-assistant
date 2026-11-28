@@ -1,0 +1,80 @@
+{
+  "baseline": {
+    "rules": {
+      "T1": true,
+      "T2": true,
+      "T3": true,
+      "T4": false
+    },
+    "retrain_recommended": true,
+    "breached_features": [
+      "aqi",
+      "temperature_2m_mean",
+      "wind_speed_10m_mean",
+      "fire_count_500km",
+      "fire_frp_sum_500km"
+    ],
+    "breached_cities": [
+      "Chennai",
+      "Delhi",
+      "Lucknow"
+    ],
+    "out_of_range_rate": 0.0
+  },
+  "covariate": {
+    "rules": {
+      "T1": true,
+      "T2": true,
+      "T3": true,
+      "T4": true
+    },
+    "retrain_recommended": true,
+    "breached_features": [
+      "aqi",
+      "temperature_2m_mean",
+      "wind_speed_10m_mean",
+      "fire_count_500km",
+      "fire_frp_sum_500km"
+    ],
+    "breached_cities": [
+      "Ahmedabad",
+      "Bengaluru",
+      "Chennai",
+      "Delhi",
+      "Hyderabad",
+      "Kolkata",
+      "Lucknow",
+      "Mumbai",
+      "Pune"
+    ],
+    "out_of_range_rate": 0.64
+  },
+  "concept": {
+    "rules": {
+      "T1": true,
+      "T2": true,
+      "T3": true,
+      "T4": false
+    },
+    "retrain_recommended": true,
+    "breached_features": [
+      "aqi",
+      "temperature_2m_mean",
+      "wind_speed_10m_mean",
+      "fire_count_500km",
+      "fire_frp_sum_500km"
+    ],
+    "breached_cities": [
+      "Ahmedabad",
+      "Bengaluru",
+      "Chennai",
+      "Delhi",
+      "Hyderabad",
+      "Kolkata",
+      "Lucknow",
+      "Mumbai",
+      "Pune"
+    ],
+    "out_of_range_rate": 0.0
+  }
+}

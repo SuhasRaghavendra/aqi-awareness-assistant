@@ -1,0 +1,379 @@
+{
+  "evaluation_type": "retrospective",
+  "validation_split_md5": "462b7712b4cea342fe36ca80868a29f4",
+  "validation_rows_for_parity": 3289,
+  "window": "Last 60 calendar days per city in the frozen validation split",
+  "perturbations": {
+    "fire_x5": "Fire counts and FRP times five",
+    "wind_div3": "Wind speed divided by three"
+  },
+  "violation": "Prediction decrease strictly greater than 2 AQI points",
+  "preprocessing": {
+    "ordered_feature_count": 103,
+    "feature_manifest_md5": "4ef40f68889167f2e62d1910e9dcb9d1",
+    "scaler_md5": "f6cb0fca0416e232c91cd60694422aa0",
+    "train_md5_for_feature_medians": "49bd4c88748327afa12057c2fe71b0e7"
+  },
+  "versions": [
+    {
+      "model_name": "AQI-Residual-LightGBM-Monotone",
+      "registry_version": "2",
+      "run_id": "38decd25ec814a99bd4394b8b2a7cf04",
+      "data_version": "data-v1-baseline",
+      "training_data_md5": "49bd4c88748327afa12057c2fe71b0e7",
+      "artifact": "model/AQI-Residual-LightGBM-Monotone_v1-baseline-lr003-d6.joblib",
+      "artifact_sha256": "f55946f1a13a1a754f8a3b5f0c6f3551ea82f4a788b92ea4762952aceb2c8ca0",
+      "recorded_validation_metrics_reproduced": {
+        "val_mae": 13.0941,
+        "val_rmse": 20.3403,
+        "val_r2": 0.9004,
+        "skill_score_vs_persistence": 0.0994
+      },
+      "passed": true,
+      "tolerance": 0.05,
+      "rows": 540,
+      "checks": {
+        "fire_x5": {
+          "mean_delta": 2.3867,
+          "non_monotone_rate": 0.0
+        },
+        "wind_div3": {
+          "mean_delta": 0.6051,
+          "non_monotone_rate": 0.0
+        }
+      },
+      "max_non_monotone_rate": 0.0,
+      "min_mean_delta": 0.6051
+    },
+    {
+      "model_name": "AQI-Residual-LightGBM-Monotone",
+      "registry_version": "3",
+      "run_id": "ceb484ea1e814bfc978bf3b1598f9b1c",
+      "data_version": "data-v2-tight-winsor",
+      "training_data_md5": "99236b41cb11241008d77d2f63217b2f",
+      "artifact": "model/AQI-Residual-LightGBM-Monotone_v2-winsor1pct-lr005-d6.joblib",
+      "artifact_sha256": "1684de326d4ca4a760988edc72b4c0382caad862935cb63449e305a03101c354",
+      "recorded_validation_metrics_reproduced": {
+        "val_mae": 13.2039,
+        "val_rmse": 20.9229,
+        "val_r2": 0.8946,
+        "skill_score_vs_persistence": 0.0736
+      },
+      "passed": true,
+      "tolerance": 0.05,
+      "rows": 540,
+      "checks": {
+        "fire_x5": {
+          "mean_delta": 4.3661,
+          "non_monotone_rate": 0.0
+        },
+        "wind_div3": {
+          "mean_delta": 2.1776,
+          "non_monotone_rate": 0.0
+        }
+      },
+      "max_non_monotone_rate": 0.0,
+      "min_mean_delta": 2.1776
+    },
+    {
+      "model_name": "AQI-Residual-LightGBM-Monotone",
+      "registry_version": "4",
+      "run_id": "2d3e45a96434480fabab58f83e032409",
+      "data_version": "data-v3-recent-2020plus",
+      "training_data_md5": "37e9a249c1755a9db669744b63f00b21",
+      "artifact": "model/AQI-Residual-LightGBM-Monotone_v3-recent2020-lr003-d8.joblib",
+      "artifact_sha256": "ebffb7ac4db69881382f1b84bd962692c60eca16efdc35877d273795f9cdc181",
+      "recorded_validation_metrics_reproduced": {
+        "val_mae": 13.097,
+        "val_rmse": 20.5076,
+        "val_r2": 0.8987,
+        "skill_score_vs_persistence": 0.0919
+      },
+      "passed": true,
+      "tolerance": 0.05,
+      "rows": 540,
+      "checks": {
+        "fire_x5": {
+          "mean_delta": 2.9932,
+          "non_monotone_rate": 0.0
+        },
+        "wind_div3": {
+          "mean_delta": 0.7915,
+          "non_monotone_rate": 0.0
+        }
+      },
+      "max_non_monotone_rate": 0.0,
+      "min_mean_delta": 0.7915
+    },
+    {
+      "model_name": "AQI-Residual-Ridge",
+      "registry_version": "2",
+      "run_id": "d5998e3a41644469bdc031f78a309d4c",
+      "data_version": "data-v1-baseline",
+      "training_data_md5": "49bd4c88748327afa12057c2fe71b0e7",
+      "artifact": "model/AQI-Residual-Ridge_v1-baseline-alpha10.joblib",
+      "artifact_sha256": "aadeb51b107fd2e3c50d426b5433effa7313d91e11b0871f199ed947de5bbc78",
+      "recorded_validation_metrics_reproduced": {
+        "val_mae": 14.0162,
+        "val_rmse": 21.1814,
+        "val_r2": 0.892,
+        "skill_score_vs_persistence": 0.0621
+      },
+      "passed": false,
+      "tolerance": 0.05,
+      "rows": 540,
+      "checks": {
+        "fire_x5": {
+          "mean_delta": 8.7781,
+          "non_monotone_rate": 0.0556
+        },
+        "wind_div3": {
+          "mean_delta": 0.6382,
+          "non_monotone_rate": 0.0889
+        }
+      },
+      "max_non_monotone_rate": 0.0889,
+      "min_mean_delta": 0.6382
+    },
+    {
+      "model_name": "AQI-Residual-Ridge",
+      "registry_version": "3",
+      "run_id": "e4886bbd5f6c422d9ab8b138e45151b3",
+      "data_version": "data-v2-tight-winsor",
+      "training_data_md5": "99236b41cb11241008d77d2f63217b2f",
+      "artifact": "model/AQI-Residual-Ridge_v2-winsor1pct-alpha25.joblib",
+      "artifact_sha256": "affc4272ccef6187dae19851e794cc5d2b387107b855a8749130ceaba485cb7a",
+      "recorded_validation_metrics_reproduced": {
+        "val_mae": 14.0858,
+        "val_rmse": 21.3655,
+        "val_r2": 0.8901,
+        "skill_score_vs_persistence": 0.054
+      },
+      "passed": false,
+      "tolerance": 0.05,
+      "rows": 540,
+      "checks": {
+        "fire_x5": {
+          "mean_delta": 12.4297,
+          "non_monotone_rate": 0.0685
+        },
+        "wind_div3": {
+          "mean_delta": 2.448,
+          "non_monotone_rate": 0.0667
+        }
+      },
+      "max_non_monotone_rate": 0.0685,
+      "min_mean_delta": 2.448
+    },
+    {
+      "model_name": "AQI-Residual-Ridge",
+      "registry_version": "4",
+      "run_id": "407f304ca8094a279dfdb8d65d07551c",
+      "data_version": "data-v3-recent-2020plus",
+      "training_data_md5": "37e9a249c1755a9db669744b63f00b21",
+      "artifact": "model/AQI-Residual-Ridge_v3-recent2020-alpha50.joblib",
+      "artifact_sha256": "ae7ca651764cf50adab50790a2323cb26cbf7c79c20c7fe455216d821156fa4f",
+      "recorded_validation_metrics_reproduced": {
+        "val_mae": 13.8724,
+        "val_rmse": 21.1991,
+        "val_r2": 0.8918,
+        "skill_score_vs_persistence": 0.0613
+      },
+      "passed": false,
+      "tolerance": 0.05,
+      "rows": 540,
+      "checks": {
+        "fire_x5": {
+          "mean_delta": 8.8448,
+          "non_monotone_rate": 0.0648
+        },
+        "wind_div3": {
+          "mean_delta": 0.582,
+          "non_monotone_rate": 0.0444
+        }
+      },
+      "max_non_monotone_rate": 0.0648,
+      "min_mean_delta": 0.582
+    },
+    {
+      "model_name": "AQI-XGBoost-Regressor",
+      "registry_version": "2",
+      "run_id": "47c7bed718654fd59c646ee2537363e8",
+      "data_version": "data-v1-baseline",
+      "training_data_md5": "49bd4c88748327afa12057c2fe71b0e7",
+      "artifact": "model/AQI-XGBoost-Regressor_v1-baseline-lr003-d6.joblib",
+      "artifact_sha256": "93b2f811cded01a26024ec7a9b60d4bc94144d007b531a7a81bd56469ac5b60a",
+      "recorded_validation_metrics_reproduced": {
+        "val_mae": 12.8841,
+        "val_rmse": 20.0011,
+        "val_r2": 0.9037,
+        "skill_score_vs_persistence": 0.1144
+      },
+      "passed": false,
+      "tolerance": 0.05,
+      "rows": 540,
+      "checks": {
+        "fire_x5": {
+          "mean_delta": 1.1745,
+          "non_monotone_rate": 0.1037
+        },
+        "wind_div3": {
+          "mean_delta": 0.1601,
+          "non_monotone_rate": 0.1278
+        }
+      },
+      "max_non_monotone_rate": 0.1278,
+      "min_mean_delta": 0.1601
+    },
+    {
+      "model_name": "AQI-XGBoost-Regressor",
+      "registry_version": "3",
+      "run_id": "274d3a154dd44bc597c364b208b5056f",
+      "data_version": "data-v2-tight-winsor",
+      "training_data_md5": "99236b41cb11241008d77d2f63217b2f",
+      "artifact": "model/AQI-XGBoost-Regressor_v2-winsor1pct-lr005-d5.joblib",
+      "artifact_sha256": "6e02196687cf92e697f7069e2b30d44e0cbf9ef3f1c576bda162a94b764af019",
+      "recorded_validation_metrics_reproduced": {
+        "val_mae": 12.9407,
+        "val_rmse": 20.1705,
+        "val_r2": 0.902,
+        "skill_score_vs_persistence": 0.1069
+      },
+      "passed": false,
+      "tolerance": 0.05,
+      "rows": 540,
+      "checks": {
+        "fire_x5": {
+          "mean_delta": 0.7731,
+          "non_monotone_rate": 0.2444
+        },
+        "wind_div3": {
+          "mean_delta": 2.5408,
+          "non_monotone_rate": 0.0593
+        }
+      },
+      "max_non_monotone_rate": 0.2444,
+      "min_mean_delta": 0.7731
+    },
+    {
+      "model_name": "AQI-XGBoost-Regressor",
+      "registry_version": "4",
+      "run_id": "ec9154cf648441918e747905cd0f33c0",
+      "data_version": "data-v3-recent-2020plus",
+      "training_data_md5": "37e9a249c1755a9db669744b63f00b21",
+      "artifact": "model/AQI-XGBoost-Regressor_v3-recent2020-lr003-d6.joblib",
+      "artifact_sha256": "6c5cbacd9a670383b132fb3e7bf0148f0b2e14fcce94f816370020d7fc571fc1",
+      "recorded_validation_metrics_reproduced": {
+        "val_mae": 13.0536,
+        "val_rmse": 20.3346,
+        "val_r2": 0.9004,
+        "skill_score_vs_persistence": 0.0996
+      },
+      "passed": false,
+      "tolerance": 0.05,
+      "rows": 540,
+      "checks": {
+        "fire_x5": {
+          "mean_delta": 1.0365,
+          "non_monotone_rate": 0.1352
+        },
+        "wind_div3": {
+          "mean_delta": 0.5656,
+          "non_monotone_rate": 0.1056
+        }
+      },
+      "max_non_monotone_rate": 0.1352,
+      "min_mean_delta": 0.5656
+    },
+    {
+      "model_name": "Indian-AQI-Predictor",
+      "registry_version": "1",
+      "run_id": "c17c1cbba0924daaada836799064b77a",
+      "data_version": "data-v1-baseline",
+      "training_data_md5": "49bd4c88748327afa12057c2fe71b0e7",
+      "artifact": "model/Indian-AQI-Predictor_v1-monotone-baseline.joblib",
+      "artifact_sha256": "f55946f1a13a1a754f8a3b5f0c6f3551ea82f4a788b92ea4762952aceb2c8ca0",
+      "recorded_validation_metrics_reproduced": {
+        "val_mae": 13.0941,
+        "val_rmse": 20.3403,
+        "val_r2": 0.9004,
+        "skill_score_vs_persistence": 0.0994
+      },
+      "passed": true,
+      "tolerance": 0.05,
+      "rows": 540,
+      "checks": {
+        "fire_x5": {
+          "mean_delta": 2.3867,
+          "non_monotone_rate": 0.0
+        },
+        "wind_div3": {
+          "mean_delta": 0.6051,
+          "non_monotone_rate": 0.0
+        }
+      },
+      "max_non_monotone_rate": 0.0,
+      "min_mean_delta": 0.6051
+    },
+    {
+      "model_name": "Indian-AQI-Predictor",
+      "registry_version": "2",
+      "run_id": "5630866d6e4a4ef0a2a834429c8d94b9",
+      "data_version": "data-v2-tight-winsor",
+      "training_data_md5": "99236b41cb11241008d77d2f63217b2f",
+      "artifact": "model/Indian-AQI-Predictor_v2-monotone-lr005-winsor1pct.joblib",
+      "artifact_sha256": "1684de326d4ca4a760988edc72b4c0382caad862935cb63449e305a03101c354",
+      "recorded_validation_metrics_reproduced": {
+        "val_mae": 13.2039,
+        "val_rmse": 20.9229,
+        "val_r2": 0.8946,
+        "skill_score_vs_persistence": 0.0736
+      },
+      "passed": true,
+      "tolerance": 0.05,
+      "rows": 540,
+      "checks": {
+        "fire_x5": {
+          "mean_delta": 4.3661,
+          "non_monotone_rate": 0.0
+        },
+        "wind_div3": {
+          "mean_delta": 2.1776,
+          "non_monotone_rate": 0.0
+        }
+      },
+      "max_non_monotone_rate": 0.0,
+      "min_mean_delta": 2.1776
+    },
+    {
+      "model_name": "Indian-AQI-Predictor",
+      "registry_version": "3",
+      "run_id": "cd76d93759e142fe96ab8ede7626ede2",
+      "data_version": "data-v3-recent-2020plus",
+      "training_data_md5": "37e9a249c1755a9db669744b63f00b21",
+      "artifact": "model/Indian-AQI-Predictor_v3-monotone-depth8-recent2020.joblib",
+      "artifact_sha256": "ebffb7ac4db69881382f1b84bd962692c60eca16efdc35877d273795f9cdc181",
+      "recorded_validation_metrics_reproduced": {
+        "val_mae": 13.097,
+        "val_rmse": 20.5076,
+        "val_r2": 0.8987,
+        "skill_score_vs_persistence": 0.0919
+      },
+      "passed": true,
+      "tolerance": 0.05,
+      "rows": 540,
+      "checks": {
+        "fire_x5": {
+          "mean_delta": 2.9932,
+          "non_monotone_rate": 0.0
+        },
+        "wind_div3": {
+          "mean_delta": 0.7915,
+          "non_monotone_rate": 0.0
+        }
+      },
+      "max_non_monotone_rate": 0.0,
+      "min_mean_delta": 0.7915
+    }
+  ]
+}

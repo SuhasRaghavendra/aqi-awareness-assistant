@@ -17,8 +17,11 @@ POST /feedback
 
 from __future__ import annotations
 
+import json
 import os
+import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -39,6 +42,7 @@ from src.service.schemas import (
     ReadyResponse,
     validate_semantics,
 )
+from src.serving.bundle import sha256_file
 from src.utils.logging_utils import (
     configure_json_logging,
     get_logger,
@@ -51,6 +55,7 @@ from src.utils.logging_utils import (
 
 configure_json_logging()
 logger = get_logger(__name__)
+_RISK_CARD = Path(__file__).resolve().parents[2] / "reports/metrics/model_risk_card.json"
 
 
 # --------------------------------------------------
@@ -69,6 +74,8 @@ async def lifespan(app: FastAPI):
     predictor.load()
 
     monitor.reset()
+    app.state.started_at = time.monotonic()
+    app.state.city_benchmarks = {}
 
     if predictor.is_ready():
         bundle = predictor.get_bundle()
@@ -79,6 +86,14 @@ async def lifespan(app: FastAPI):
             reference_stats=bundle.reference_stats,
             val_mae_baseline=(float(val_mae) if val_mae is not None else None),
         )
+        if _RISK_CARD.is_file() and sha256_file(_RISK_CARD) == bundle.manifest.get("risk_card_sha"):
+            risk = json.loads(_RISK_CARD.read_text(encoding="utf-8"))
+            for field, rows in (
+                ("validation_mae", risk["diagnostics"]["val_per_city"]),
+                ("holdout_mae", risk["per_city"]),
+            ):
+                for row in rows:
+                    app.state.city_benchmarks.setdefault(row["city"], {})[field] = row["mae"]
 
     yield
 
@@ -416,12 +431,14 @@ async def dashboard() -> HTMLResponse:
     "/monitoring/summary",
     tags=["Observability"],
 )
-async def monitoring_summary():
+async def monitoring_summary(request: Request):
     """Return current drift and accuracy statistics."""
 
     return {
         **monitor.summary(),
         "ready": predictor.is_ready(),
+        "uptime_seconds": int(time.monotonic() - request.app.state.started_at),
+        "city_benchmarks": request.app.state.city_benchmarks,
     }
 
 

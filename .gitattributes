@@ -4,3 +4,15 @@
 # the bundle payload and MANIFEST.sha256 covers MANIFEST.json itself. Git must
 # never rewrite line endings here, or the digests break on a fresh checkout.
 artifacts/champion/** -text
+
+# Inputs whose byte digests are recorded in the champion manifest.
+params.yaml text eol=lf
+reports/metrics/model_risk_card.json text eol=lf
+
+# Preserve the published byte hashes of the MLflow evidence files across checkouts.
+reports/metrics/drift_experiment.json -text whitespace=cr-at-eol
+reports/metrics/retraining_trigger_report.json -text whitespace=cr-at-eol
+reports/metrics/staged_challenger_evaluation.json -text whitespace=cr-at-eol
+reports/metrics/model_version_comparison.json -text whitespace=cr-at-eol
+reports/metrics/run_comparison.csv -text whitespace=cr-at-eol
+reports/metrics/retrospective_metamorphic.json -text whitespace=cr-at-eol

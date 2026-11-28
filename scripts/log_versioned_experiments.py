@@ -484,6 +484,21 @@ def run_for_uri(
                 artifact_file = tmp_path / f"{model_name}_{spec['variant']}.joblib"
                 joblib.dump(fitted_model, artifact_file)
                 mlflow.log_artifact(str(artifact_file), artifact_path="model")
+                mlflow.log_dict(
+                    {
+                        "model_name": model_name,
+                        "run_id": run.info.run_id,
+                        "variant": spec["variant"],
+                        "training_parameters": spec["params"],
+                        "git_commit": git_sha,
+                        "data_version": dv_name,
+                        "training_data_md5": dv_md5,
+                        "training_window": data_versions[dv_name]["train_window"],
+                        "features": list(feature_names),
+                        "validation_metrics": metrics,
+                    },
+                    "model_metadata.json",
+                )
 
                 with contextlib.suppress(Exception):
                     client.create_registered_model(model_name, description=spec["desc"])

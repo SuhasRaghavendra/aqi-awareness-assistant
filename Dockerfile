@@ -65,6 +65,7 @@ COPY --chown=appuser:appgroup src/               /app/src/
 COPY --chown=appuser:appgroup configs/           /app/configs/
 COPY --chown=appuser:appgroup params.yaml        /app/params.yaml
 COPY --chown=appuser:appgroup artifacts/champion/ /app/artifacts/champion/
+COPY --chown=appuser:appgroup reports/metrics/model_risk_card.json /app/reports/metrics/model_risk_card.json
 
 # Switch to unprivileged non-root user
 USER appuser

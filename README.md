@@ -454,3 +454,7 @@ aqi-awareness-assistant/
 - **NASA FIRMS (Fire Radiative Power):** NASA Fire Information for Resource Management System. Public domain.
 - **CPCB NAQI Standard:** Central Pollution Control Board, Ministry of Environment, Forest and Climate Change, Govt. of India (2014).
 - **Codebase License:** Distributed under the [MIT License](LICENSE).
+
+### Continuous operations
+
+Open `/dashboard` for live monitoring, inspect `/monitoring/summary` for the underlying measurements, and submit realized AQI through `POST /feedback`. The [runbook](docs/RUNBOOK.md) covers the controlled drift replay, retraining decisions and registry metadata.

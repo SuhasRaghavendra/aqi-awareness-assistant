@@ -47,7 +47,7 @@
       "title": "Global Rolling 14-Day MAE (AQI)",
       "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
       "datasource": { "type": "prometheus", "uid": "Prometheus" },
-      "targets": [{ "expr": "aqi_rolling_14d_global_mae", "refId": "A" }],
+      "targets": [{ "expr": "aqi_global_rolling_14d_mae", "refId": "A" }],
       "fieldConfig": {
         "defaults": {
           "thresholds": {
