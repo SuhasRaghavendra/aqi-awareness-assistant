@@ -9,7 +9,7 @@
     {
       "check": "bundle.load_verifies_hashes",
       "passed": true,
-      "detail": "C:\\Users\\Suhas Raghavendra\\Desktop\\MLOPS Project\\artifacts\\champion"
+      "detail": "C:\\Users\\Srijan Kumar G  S\\Desktop\\mlopsairq\\aqi-awareness-assistant\\artifacts\\champion"
     },
     {
       "check": "bundle.manifest_sha256_matches",
