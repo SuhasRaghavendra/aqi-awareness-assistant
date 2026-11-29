@@ -4,9 +4,10 @@
 > **Service Name:** `aqi-predictor` (`aqi-awareness-assistant`)  
 > **Repository:** `https://github.com/SuhasRaghavendra/aqi-awareness-assistant`  
 > **Live Production Base URL:** `https://aqi-predictor-gxbd.onrender.com`  
+> **Live Performance & Drift Dashboard:** `https://aqi-predictor-gxbd.onrender.com/dashboard`  
 > **Documentation (Swagger UI):** `https://aqi-predictor-gxbd.onrender.com/docs`  
 > **Metrics (Prometheus):** `https://aqi-predictor-gxbd.onrender.com/metrics`  
-> **Container Registry:** `ghcr.io/suhasraghavendra/aqi-awareness-assistant:latest`  
+> **Container Registry:** `ghcr.io/suhasraghavendra/aqi-awareness-assistant:latest` (tagged `v1.1.0`)  
 
 ---
 
@@ -47,9 +48,10 @@ The Air Quality Index (AQI) Forecasting Inference Service serves continuous next
 | `/health` | `GET` | `200 OK` | Liveness probe: returns `{"status":"healthy"}`. Used by Render health checker. |
 | `/ready` | `GET` | `200 OK` | Readiness probe: asserts model, scaler, feature manifest, and 45-day history seed are in RAM. |
 | `/metadata`| `GET` | `200 OK` | Model lineage: returns model name, version, champion alias, feature count, validation metrics, and gate status. |
-| `/predict` | `POST` | `200 OK` | Single-city prediction: returns `aqi_pred`, `category`, `category_probs`, `aqi_interval_80`, and latency. |
+| `/predict` | `POST` | `200 OK` | Single-city prediction: returns `aqi_pred`, `category`, `category_probs`, `aqi_interval_80`, latency, and optional native LightGBM TreeSHAP `top_drivers` when `explain=true`. |
 | `/predict/batch` | `POST` | `200 OK` | Vectorized batch prediction for all 9 cities. |
-| `/metrics` | `GET` | `200 OK` | Prometheus scrape endpoint (requests total, latency histograms, prediction distribution, out-of-range counts). |
+| `/dashboard` | `GET` | `200 OK` | Built-in live Performance, Drift, TreeSHAP & Monotonicity Playground HTML dashboard. |
+| `/metrics` | `GET` | `200 OK` | Prometheus scrape endpoint (requests, latency, predictions, PSI drift, realized MAE, out-of-range counts). |
 | `/monitoring/summary` | `GET` | `200 OK` | Worker-local input and prediction drift, realized MAE, out-of-range counts, and active alerts. |
 | `/feedback` | `POST` | `200 OK` | Pair a measured AQI value with a pending city and target date. The response reports whether a forecast matched. |
 | `/docs` | `GET` | `200 OK` | Interactive OpenAPI / Swagger documentation. |

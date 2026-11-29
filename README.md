@@ -1,4 +1,4 @@
-# AI-Based Air Quality Awareness Assistant — MLOps Milestone 2
+# AI-Based Air Quality Awareness Assistant — End-to-End MLOps Platform (Milestones 1–3)
 
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
 [![DVC Tracked](https://img.shields.io/badge/DVC-tracked-white.svg?logo=dvc)](https://dvc.org/)
@@ -7,23 +7,25 @@
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 [![CI](https://github.com/SuhasRaghavendra/aqi-awareness-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/SuhasRaghavendra/aqi-awareness-assistant/actions/workflows/ci.yml)
 [![CD](https://github.com/SuhasRaghavendra/aqi-awareness-assistant/actions/workflows/cd.yml/badge.svg)](https://github.com/SuhasRaghavendra/aqi-awareness-assistant/actions/workflows/cd.yml)
-[![Live API](https://img.shields.io/badge/Live%20API-Render-46E3B7.svg?logo=render)](https://aqi-predictor-gxbd.onrender.com/docs)
+[![Live Dashboard](https://img.shields.io/badge/Live%20Dashboard-Render-46E3B7.svg?logo=render)](https://aqi-predictor-gxbd.onrender.com/dashboard)
 [![Container](https://img.shields.io/badge/Container-GHCR-2088FF.svg?logo=github)](https://github.com/SuhasRaghavendra/aqi-awareness-assistant/pkgs/container/aqi-awareness-assistant)
 
-> A production-grade, leak-free, reproducible MLOps pipeline for forecasting Next-Day Air Quality Index (AQI) and CPCB Health Risk Categories across 9 Indian metropolitan areas — from raw data ingestion through model training, quality gating, containerization, CI/CD, and live cloud deployment.
+> A production-grade, leak-free, reproducible MLOps platform for forecasting Next-Day Air Quality Index (AQI) and CPCB Health Risk Categories across 9 Indian metropolitan areas — spanning data ingestion, monotone residual modeling, quality gating, native TreeSHAP explainability, Docker/GHCR CI/CD, live cloud deployment, 3-tier drift monitoring (Prometheus + Grafana + Evidently AI), and automated retraining governance.
 
 ---
 
-## 🚀 Live Deployment
+## 🚀 Live Deployment & Dashboards
 
 | Resource | URL |
 |---|---|
-| **Live Inference API** | https://aqi-predictor-gxbd.onrender.com |
-| **Swagger / Interactive Docs** | https://aqi-predictor-gxbd.onrender.com/docs |
+| **Live Performance, Drift & TreeSHAP Playground** | https://aqi-predictor-gxbd.onrender.com/dashboard |
+| **Swagger / Interactive API Docs** | https://aqi-predictor-gxbd.onrender.com/docs |
+| **Live Monitoring JSON Summary** | https://aqi-predictor-gxbd.onrender.com/monitoring/summary |
 | **Prometheus Metrics** | https://aqi-predictor-gxbd.onrender.com/metrics |
-| **Container Image (GHCR)** | `ghcr.io/suhasraghavendra/aqi-awareness-assistant:latest` |
+| **DagsHub Hosted MLflow (Experiments & Registry)** | https://dagshub.com/SuhasRaghavendra/aqi-awareness-assistant/models |
+| **Container Image (GHCR)** | `ghcr.io/suhasraghavendra/aqi-awareness-assistant:latest` (`v1.1.0`) |
 
-> **Quick Prediction:** Send `{"city": "Delhi", "date": "YYYY-MM-DD", "aqi": 180.0}` to `POST /predict`. Only these 3 fields are required — all weather, fire, and lag features are rebuilt server-side from the 45-day history seed.
+> **Quick Prediction:** Send `{"city": "Delhi", "date": "YYYY-MM-DD", "aqi": 180.0, "explain": true}` to `POST /predict`. Only `city`, `date`, and `aqi` are required — all weather, fire, and lag features are rebuilt server-side from the 45-day history seed, and `explain: true` returns top-5 native LightGBM TreeSHAP feature drivers.
 
 > **Cold Start:** The free-tier Render instance spins down after 15 min of inactivity. The first request after idle wakes it up in ~30 s.
 
@@ -260,15 +262,18 @@ docker run -p 8000:8000 ghcr.io/suhasraghavendra/aqi-awareness-assistant:latest
 3. Push tags `latest`, `vX.Y.Z`, `sha-<commit>` to GHCR
 4. Render detects the new image and redeploys automatically
 
-**Published tags:** `latest` · `v1.0.2` · `sha-11cd466`
+**Published tags:** `latest` · `v1.1.0` · `v1.0.2` · `sha-1ecdca9`
+
+### Scheduled Monitoring Workflow (`scheduled-monitoring.yml`)
+Runs weekly (Sunday 02:00 UTC) and on-demand (`workflow_dispatch`): wakes Render, executes `scripts/smoke_test.py`, snapshots `/monitoring/summary`, and automatically opens a `drift-alert` GitHub Issue if `retrain_recommended == true`.
 
 ---
 
-## 8. Deployment & Monitoring
+## 8. Deployment, Monitoring & Retraining Governance
 
 **Platform:** Render Web Service (Free Tier) · **Region:** Oregon (US West)  
-**URL:** https://aqi-predictor-gxbd.onrender.com  
-**Rollback:** Change image tag in Render settings to any previous `sha-*` tag from GHCR
+**Live Dashboard:** https://aqi-predictor-gxbd.onrender.com/dashboard  
+**Rollback:** Switch image tag in Render settings to any previous `sha-*` or `v*` tag from GHCR
 
 ### Prometheus Metrics (live at `/metrics`)
 
@@ -279,12 +284,18 @@ docker run -p 8000:8000 ghcr.io/suhasraghavendra/aqi-awareness-assistant:latest
 | `aqi_predictions_total` | Counter | Predictions by city, model, fallback flag |
 | `aqi_prediction_value` | Histogram | Distribution of predicted AQI values by city |
 | `aqi_out_of_range_total` | Counter | Inputs outside training range by feature name |
+| `aqi_feature_drift_psi` | Gauge | Rolling 500-req PSI per input feature (warn ≥ 0.10, alert > 0.20) |
+| `aqi_prediction_drift_psi` | Gauge | Rolling 500-req PSI of predicted AQI vs training `target_aqi` |
+| `aqi_realized_abs_error` | Gauge | Most recent realized absolute error per city |
+| `aqi_rolling_14d_mae` | Gauge | Rolling 14-day realized MAE per city (alert > 19.85) |
+| `aqi_rolling_14d_global_mae` | Gauge | Global rolling 14-day realized MAE across all cities |
 
-### Drift Monitoring (see [`docs/RUNBOOK.md`](docs/RUNBOOK.md))
+### Monitoring Stack & Governance (see [`docs/RUNBOOK.md`](docs/RUNBOOK.md))
 
-- **Input drift:** PSI per feature against `reference_stats.json` — warn at PSI > 0.2
-- **Live accuracy:** 14-day rolling MAE vs validation MAE baseline (13.23 AQI) — alert at 1.5×
-- **Retraining trigger:** `dvc repro` → model gates → promote → tag → auto-redeploy
+- **Built-in Live Dashboard (`/dashboard`):** Interactive 9-city Forecast + native LightGBM TreeSHAP waterfall + 1-click Monotonicity Proof (`Fire ×5`, `Wind ÷3`) + `/feedback` simulator + live PSI & 14-day MAE tables.
+- **Grafana + Prometheus (`docker compose --profile monitoring up`):** 8-panel auto-provisioned Grafana dashboard (`configs/grafana/`) + 5 Prometheus alert rules (`configs/prometheus_alerts.yml`).
+- **Evidently AI Interactive Reports (`scripts/generate_evidently_report.py`):** Offline HTML Data Drift (Train vs Holdout & Train vs Covariate Shift) and Regression Performance reports uploaded to DagsHub MLflow.
+- **Drift Replay & Retraining Trigger:** `scripts/run_drift_experiment.py` (3 regimes), `scripts/retraining_trigger.py` (rules T1–T4 + staged challenger rehearsal), and `scripts/compare_model_versions.py` (12-version retrospective leaderboard).
 
 ---
 
@@ -301,7 +312,7 @@ python -m venv .venv
 # source .venv/bin/activate   # Linux / macOS
 pip install -r requirements.txt
 
-# Run full test suite (174 tests)
+# Run full test suite (193 tests)
 pytest -q
 
 # Run integrity audit (64 hash/leakage/split/scaler checks)
@@ -412,9 +423,9 @@ aqi-awareness-assistant/
 | **V5** | Service matches offline pipeline within 1e-6 on 50 val rows | test_service.py parity test |
 | **V6** | p95 < 50 ms single, < 100 ms 9-city batch | 13.2 ms / 76.4 ms — latency_probe.json |
 | **V7** | Image non-root, healthy, 0 Critical/High CVEs | Trivy scan — 362 MB image |
-| **V8** | CI green and required; broken-model PR blocked | Actions history run `43245070737` |
-| **V9** | Live deployment passes smoke test; /docs reachable | https://aqi-predictor-gxbd.onrender.com/docs |
-| **V10** | Logbook 001–022, ADRs D-001–D-041, model card, data card, README updated | docs/ |
+| **V8** | CI green and required; broken-model PR blocked | Actions history run `46240479408` (7/7 jobs) |
+| **V9** | Live deployment passes smoke test; `/docs` & `/dashboard` reachable | https://aqi-predictor-gxbd.onrender.com/dashboard |
+| **V10** | Logbook 001–025, ADRs D-001–D-043, model card, data card, runbook, README updated | `scripts/check_logbook.py` — 25 entries pass |
 
 ---
 
@@ -444,6 +455,9 @@ aqi-awareness-assistant/
 | **020** | 2026-11-12 | Docker containerization: multi-stage, non-root, 362 MB, Trivy clean | Phase 4 |
 | **021** | 2026-11-12 | GitHub Actions CI/CD and GHCR publishing (v1.0.2 tag) | Phase 5 |
 | **022** | 2026-11-12 | Render cloud deployment, live smoke test, RUNBOOK.md | Phase 6 |
+| **023** | 2026-11-29 | Milestone 3: 3-tier monitoring, structured logging, `/dashboard`, Grafana, drift replay, retraining trigger, 12-version comparison | Phase 6 |
+| **024** | 2026-11-29 | Governance polish: model card ordering, ADR D-042 table row, registry helper audit | Phase 6 |
+| **025** | 2026-11-29 | Showcase upgrades: Interactive `/dashboard` Playground, native TreeSHAP, Evidently AI HTML reports, scheduled monitoring cron | Phase 6 |
 
 ---
 
