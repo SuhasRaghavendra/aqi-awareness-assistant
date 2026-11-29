@@ -99,6 +99,10 @@ class PredictRequest(Observation):
         ),
         max_length=90,
     )
+    explain: bool = Field(
+        False,
+        description="When true, include top-5 native LightGBM TreeSHAP feature drivers.",
+    )
 
 
 class BatchPredictRequest(BaseModel):
@@ -160,6 +164,13 @@ class PredictionInterval(BaseModel):
     upper: float = Field(..., description="90th-percentile AQI from residual quantiles.")
 
 
+class FeatureDriver(BaseModel):
+    feature: str
+    value: float
+    contribution: float = Field(..., description="Exact TreeSHAP AQI contribution (points).")
+    direction: Literal["up", "down"]
+
+
 class PredictResponse(BaseModel):
     city: str
     date: str = Field(..., description="Observation date echoed from the request.")
@@ -179,6 +190,7 @@ class PredictResponse(BaseModel):
     latency_ms: float
     degraded: bool
     history_days: int
+    top_drivers: list[FeatureDriver] | None = None
 
 
 class BatchPredictResponse(BaseModel):

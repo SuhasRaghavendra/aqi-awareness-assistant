@@ -1,0 +1,84 @@
+name: Scheduled Monitoring & Drift Alert
+
+on:
+  schedule:
+    # Weekly Sunday 02:00 UTC health, drift, and retraining-trigger audit
+    - cron: "0 2 * * 0"
+  workflow_dispatch:
+    inputs:
+      service_url:
+        description: "Live service URL to audit"
+        required: false
+        default: "https://aqi-predictor-gxbd.onrender.com"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  monitor-live-service:
+    name: Probe Live Service & Evaluate Retraining Trigger
+    runs-on: ubuntu-latest
+    env:
+      TARGET_URL: ${{ github.event.inputs.service_url || secrets.SERVICE_URL || 'https://aqi-predictor-gxbd.onrender.com' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Wake up service & verify live endpoints
+        run: |
+          python scripts/smoke_test.py --url "$TARGET_URL" --timeout 150
+
+      - name: Capture live monitoring summary & evaluate T1-T4 trigger
+        id: audit
+        run: |
+          mkdir -p reports/monitoring
+          python - <<'PY'
+          import json, os, urllib.request
+          url = os.environ["TARGET_URL"].rstrip("/") + "/monitoring/summary"
+          with urllib.request.urlopen(url, timeout=30) as resp:
+              summary = json.loads(resp.read().decode("utf-8"))
+          with open("reports/monitoring/live_summary.json", "w", encoding="utf-8") as fh:
+              json.dump(summary, fh, indent=2)
+          retrain = bool(summary.get("retrain_recommended", False))
+          print(f"Live total_predictions={summary.get('total_predictions')}, retrain_recommended={retrain}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"retrain_recommended={'true' if retrain else 'false'}\n")
+              out.write(f"breached_features={','.join(summary.get('breached_features', []))}\n")
+              out.write(f"breached_cities={','.join(summary.get('breached_cities', []))}\n")
+          PY
+
+      - name: Upload live monitoring snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-monitoring-snapshot
+          path: reports/monitoring/live_summary.json
+          retention-days: 30
+
+      - name: Open drift-alert issue if retraining is recommended
+        if: steps.audit.outputs.retrain_recommended == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const features = "${{ steps.audit.outputs.breached_features }}" || "none";
+            const cities = "${{ steps.audit.outputs.breached_cities }}" || "none";
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `[Monitoring Alert] Retraining Recommended (${new Date().toISOString().slice(0, 10)})`,
+              labels: ["drift-alert"],
+              body: [
+                "### Automated Scheduled Monitoring Alert",
+                `- **Target Service:** ${{ env.TARGET_URL }}`,
+                `- **Breached Features (PSI > 0.20):** \`${features}\``,
+                `- **Breached Cities (14d MAE > 19.85):** \`${cities}\``,
+                "",
+                "#### Recommended Next Steps (see `docs/RUNBOOK.md`)",
+                "1. Inspect the attached `live-monitoring-snapshot` artifact.",
+                "2. Run `python scripts/retraining_trigger.py --execute-retrain`.",
+                "3. Verify all 5 Quality Gates (G1–G5) before promoting.",
+              ].join("\n"),
+            });

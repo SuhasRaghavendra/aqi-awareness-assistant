@@ -1,0 +1,2 @@
+# Optional offline monitoring / drift report dependencies (kept out of serving image)
+evidently==0.7.23

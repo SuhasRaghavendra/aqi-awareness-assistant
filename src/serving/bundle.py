@@ -121,6 +121,37 @@ class AqiBundle:
             preds = self.model.predict(scaled_df)
         return np.clip(np.asarray(preds, dtype=float), 0.0, self.aqi_max)
 
+    def explain_row(self, frame: pd.DataFrame, top_k: int = 5) -> list[dict[str, Any]]:
+        """Return top-k native LightGBM TreeSHAP feature drivers for a 1-row frame."""
+        lgbm_est = next(
+            (est for est in _iter_estimators(self.model) if hasattr(est, "booster_")),
+            None,
+        )
+        if lgbm_est is None or frame.empty:
+            return []
+
+        _, scaled_df = self._scaled(frame.iloc[[0]])
+        contribs = np.asarray(lgbm_est.predict(scaled_df, pred_contrib=True), dtype=float)
+        if contribs.ndim == 2:
+            contribs = contribs[0]
+        feature_contribs = contribs[: len(self.feature_names)]
+        raw_row = frame.iloc[0]
+
+        ranked = sorted(
+            zip(self.feature_names, feature_contribs, strict=False),
+            key=lambda pair: abs(pair[1]),
+            reverse=True,
+        )[:top_k]
+        return [
+            {
+                "feature": name,
+                "value": round(float(raw_row[name]), 4),
+                "contribution": round(float(delta), 3),
+                "direction": "up" if delta >= 0 else "down",
+            }
+            for name, delta in ranked
+        ]
+
     def predict_raw(self, panel: pd.DataFrame) -> np.ndarray:
         """Rebuild features from a raw city-day panel slice, then predict."""
         frame = build_feature_frame(

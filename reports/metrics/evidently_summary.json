@@ -1,0 +1,28 @@
+{
+  "evidently_version": "0.7.23",
+  "monitored_columns": [
+    "aqi",
+    "temperature_2m_mean",
+    "wind_speed_10m_mean",
+    "relative_humidity_2m_mean",
+    "fire_count_500km",
+    "fire_frp_sum_500km",
+    "surface_pressure_mean",
+    "precipitation_sum"
+  ],
+  "train_rows": 15502,
+  "test_rows": 1852,
+  "train_vs_test_drift": {
+    "drifted_columns_count": 8,
+    "drifted_columns_share": 1.0
+  },
+  "train_vs_covariate_shift_drift": {
+    "drifted_columns_count": 8,
+    "drifted_columns_share": 1.0
+  },
+  "reports": {
+    "data_drift_test": "reports/monitoring/evidently_data_drift_report.html",
+    "data_drift_shifted": "reports/monitoring/evidently_shifted_drift_report.html",
+    "regression_performance": "reports/monitoring/evidently_regression_performance.html"
+  }
+}

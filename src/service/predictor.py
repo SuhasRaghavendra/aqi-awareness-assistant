@@ -442,15 +442,22 @@ def _finish(
 def predict_one(row: dict[str, Any]) -> dict[str, Any]:
     """Run inference for a single city-day and update the rolling history."""
     prepared = [_prepare(row, update_history=True)]
+    drivers: list[dict[str, Any]] | None = None
     try:
         frame = pd.DataFrame([prepared[0]["record"]])
-        predictions = get_bundle().predict_interval(frame)
+        bundle = get_bundle()
+        predictions = bundle.predict_interval(frame)
+        if row.get("explain"):
+            drivers = bundle.explain_row(frame, top_k=5)
         error = None
     except Exception as exc:  # noqa: BLE001
         logger.warning("Champion prediction failed (%s), falling back to persistence.", exc)
         predictions = None
         error = exc
-    return _finish(prepared, predictions, error)[0]
+    response = _finish(prepared, predictions, error)[0]
+    if drivers is not None:
+        response["top_drivers"] = drivers
+    return response
 
 
 def predict_batch(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:

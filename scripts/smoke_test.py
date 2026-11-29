@@ -251,6 +251,32 @@ def run_smoke_test(base_url: str, max_seconds: int = MAX_RETRY_SECONDS) -> bool:
         return False
     print("  [PASS] GET /docs -> 200 OK (Swagger UI accessible)")
 
+    # 6. GET /dashboard -> expect 200 HTML
+    dashboard_url = f"{base_url}/dashboard"
+    status_code, body = make_request(dashboard_url, method="GET", headers={"Accept": "text/html"})
+    if status_code != 200 or "Performance" not in str(body):
+        print(
+            f"[FAIL] GET /dashboard expected 200 HTML, got {status_code}",
+            file=sys.stderr,
+        )
+        return False
+    print("  [PASS] GET /dashboard -> 200 OK (Live Performance & Drift Dashboard accessible)")
+
+    # 7. GET /monitoring/summary -> expect 200 JSON
+    summary_url = f"{base_url}/monitoring/summary"
+    status_code, body = make_request(summary_url, method="GET")
+    if status_code != 200 or not isinstance(body, dict) or "retrain_recommended" not in body:
+        print(
+            f"[FAIL] GET /monitoring/summary expected 200 JSON, got {status_code}: {body}",
+            file=sys.stderr,
+        )
+        return False
+    print(
+        f"  [PASS] GET /monitoring/summary -> 200 OK "
+        f"(total_predictions={body.get('total_predictions')}, "
+        f"retrain_recommended={body.get('retrain_recommended')})"
+    )
+
     print("=" * 70)
     print("ALL SMOKE TEST ENDPOINT CHECKS PASSED SUCCESSFULLY!")
     print("=" * 70)
