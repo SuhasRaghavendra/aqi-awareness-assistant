@@ -20,7 +20,7 @@ jobs:
     name: Probe Live Service & Evaluate Retraining Trigger
     runs-on: ubuntu-latest
     env:
-      TARGET_URL: ${{ github.event.inputs.service_url || secrets.SERVICE_URL || 'https://aqi-predictor-gxbd.onrender.com' }}
+      TARGET_URL: ${{ github.event.inputs.service_url || vars.SERVICE_URL || secrets.SERVICE_URL || 'https://aqi-predictor-gxbd.onrender.com' }}
     steps:
       - uses: actions/checkout@v4
 

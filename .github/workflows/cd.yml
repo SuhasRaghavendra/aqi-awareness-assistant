@@ -143,7 +143,7 @@ jobs:
   deploy:
     name: Deploy to Cloud & Smoke Test
     needs: [build-and-push]
-    if: ${{ vars.DEPLOY_ENABLED == 'true' }}
+    if: ${{ vars.DEPLOY_ENABLED != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -178,14 +178,16 @@ jobs:
             exit 1
           fi
           curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"
+          echo "Render deploy triggered; waiting 25s for new container rollout..."
+          sleep 25
 
       - name: Run Smoke Test on Deployed Service
         id: smoke_test
         env:
-          SERVICE_URL: ${{ secrets.SERVICE_URL }}
+          SERVICE_URL: ${{ vars.SERVICE_URL || secrets.SERVICE_URL || 'https://aqi-predictor-gxbd.onrender.com' }}
         run: |
           if [ -z "$SERVICE_URL" ]; then
-            echo "::error::SERVICE_URL secret is not configured."
+            echo "::error::SERVICE_URL variable/secret is not configured."
             exit 1
           fi
           python scripts/smoke_test.py --url "$SERVICE_URL"
