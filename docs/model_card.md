@@ -336,13 +336,6 @@ lightgbm 4.6.0, joblib 1.4.2, pyarrow 22.0.0, mlflow 3.17.1.
 
 ---
 
-## 11. Change history
-
-| Date | Change | Reference |
-|---|---|---|
-| 2026-11-12 | Gate 3: monotone fire/wind constraints, uniform per-city calibration, single-shot holdout report; G3 improves to 1.0597 and stays waived | [Step 018](logbook/018-gate3-monotone-and-calibration.md), D-030/D-031/D-038 |
-| 2026-11-10 | Phase 2 champion bundle, registry promotion and G3 waiver | [Step 012](logbook/012-registry-and-bundling.md), D-023 |
-
 ## 10. Continuous monitoring and retraining governance
 
 The monitor measures input and output PSI and pairs predictions with actual AQI to measure 14-day MAE. The trigger evaluates four rules independently: input PSI above 0.20 with at least 100 feature observations, prediction PSI above 0.20, city MAE above the configured threshold with at least seven realized days, and an out-of-range request fraction above 5%. The nominal MAE threshold is 19.85. A positive trigger calls for candidate evaluation. The incumbent remains in service during evaluation.
@@ -394,3 +387,13 @@ The trigger trained a 29-constraint `residual_lightgbm_monotone` on the document
 On the same 3,289 frozen validation rows, the saved challenger scored 20.4959 RMSE and the bundled incumbent scored 20.2661, a difference of +0.2298. Both scores use the fitted city offsets carried by their artifacts. The training pipeline used chronological forward calibration for model selection. The model registered as `@challenger` in the isolated SQLite registry and did not qualify for production promotion on RMSE. [Staging report](../reports/metrics/staged_challenger_evaluation.json)
 
 The two DagsHub runs contain eight artifacts that were downloaded and matched to the local SHA-256 values. [Hosted drift run](https://dagshub.com/SuhasRaghavendra/aqi-awareness-assistant.mlflow/#/experiments/5/runs/26ddbbb84d53434db7dedf6da830c486) · [Hosted comparison run](https://dagshub.com/SuhasRaghavendra/aqi-awareness-assistant.mlflow/#/experiments/5/runs/9226090c65d440f8ab19f414b4f3229c) · [Reproduction commands](RUNBOOK.md#continuous-monitoring-and-registry-evidence)
+
+---
+
+## 11. Change history
+
+| Date | Change | Reference |
+|---|---|---|
+| 2026-11-29 | Milestone 3: 3-tier drift monitoring, structured audit logging, live `/dashboard` + Grafana provisioning, 3-regime drift replay, retraining trigger, 12-version retrospective comparison | [Step 023](logbook/023-continuous-monitoring-drift-experiment-and-retraining-trigger.md), [Step 024](logbook/024-milestone3-registry-population-and-governance-polish.md), D-042 |
+| 2026-11-12 | Gate 3: monotone fire/wind constraints, uniform per-city calibration, single-shot holdout report; G3 improves to 1.0597 and stays waived | [Step 018](logbook/018-gate3-monotone-and-calibration.md), D-030/D-031/D-038 |
+| 2026-11-10 | Phase 2 champion bundle, registry promotion and G3 waiver | [Step 012](logbook/012-registry-and-bundling.md), D-023 |
